@@ -110,6 +110,91 @@
             scrollbar-gutter: stable;
         }
 
+        .dashboard-cost-filter {
+            position: relative;
+            display: inline-flex;
+            min-width: 205px;
+            align-items: center;
+            gap: 0.625rem;
+            margin-left: auto;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            border-radius: 7px;
+            background: #f8fafc;
+            padding: 0.4rem 2.25rem 0.4rem 0.65rem;
+            color: #111827;
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        .dashboard-cost-filter:hover,
+        .dashboard-cost-filter:focus-within {
+            border-color: rgba(4, 120, 87, 0.45);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.08);
+        }
+
+        .dashboard-cost-filter-icon {
+            display: inline-flex;
+            width: 2rem;
+            height: 2rem;
+            flex: 0 0 2rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: rgba(4, 120, 87, 0.1);
+            color: #047857;
+            font-size: 1rem;
+        }
+
+        .dashboard-cost-filter-content {
+            display: grid;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .dashboard-cost-filter-label {
+            color: #6b7280;
+            font-size: 0.625rem;
+            font-weight: 700;
+            line-height: 1;
+            text-transform: uppercase;
+        }
+
+        .dashboard-cost-filter-select {
+            width: 100%;
+            appearance: none;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            padding: 0.15rem 0 0;
+            color: inherit;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            line-height: 1.25;
+            cursor: pointer;
+        }
+
+        .dashboard-cost-filter-chevron {
+            position: absolute;
+            right: 0.7rem;
+            top: 50%;
+            color: #6b7280;
+            font-size: 1rem;
+            pointer-events: none;
+            transform: translateY(-50%);
+        }
+
+        .dark .dashboard-cost-filter {
+            border-color: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: #ffffff;
+        }
+
+        .dark .dashboard-cost-filter:hover,
+        .dark .dashboard-cost-filter:focus-within {
+            border-color: rgba(52, 211, 153, 0.45);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
         .dashboard-section-title {
             margin: 0;
             color: #111827;
@@ -195,6 +280,12 @@
             .dashboard-upcoming-scroll,
             .dashboard-expired-scroll {
                 max-height: 290px;
+            }
+
+            .dashboard-cost-filter {
+                width: 100%;
+                margin-left: 0;
+                margin-top: 0.25rem;
             }
         }
     </style>
@@ -307,14 +398,31 @@
     </div>
 
     <section class="mt-4 p-4 bg-white border rounded dark:bg-darklight dark:border-darkborder border-black/10 sm:p-5">
-        <div class="dashboard-section-header">
+        <div class="dashboard-section-header flex-wrap">
             <span class="dashboard-section-icon dashboard-section-icon-costs" aria-hidden="true">
                 <i class="ri-money-dollar-circle-line"></i>
             </span>
             <div class="min-w-0">
                 <h2 class="dashboard-section-title">Troškovi vozila</h2>
-                <p class="dashboard-section-description">Evidentirani troškovi goriva, servisa i ostalih stavki u {{ cost_year }}. godini.</p>
+                <p class="dashboard-section-description">Evidentirani troškovi goriva, servisa i ostalih stavki u {{ cost_period_label }}.</p>
             </div>
+            <form method="get" action="{{ path('app_dashboard') }}" class="dashboard-cost-filter">
+                <span class="dashboard-cost-filter-icon" aria-hidden="true"><i class="ri-calendar-line"></i></span>
+                <span class="dashboard-cost-filter-content">
+                    <label for="cost-period" class="dashboard-cost-filter-label">Period</label>
+                    <select
+                        id="cost-period"
+                        name="cost_period"
+                        class="dashboard-cost-filter-select"
+                        onchange="this.form.submit()"
+                    >
+                        <option value="current" {{ cost_period == 'current' ? 'selected' : '' }}>Trenutna godina</option>
+                        <option value="previous" {{ cost_period == 'previous' ? 'selected' : '' }}>Prethodna godina</option>
+                        <option value="all" {{ cost_period == 'all' ? 'selected' : '' }}>Sve</option>
+                    </select>
+                </span>
+                <i class="ri-arrow-down-s-line dashboard-cost-filter-chevron" aria-hidden="true"></i>
+            </form>
         </div>
 
         <div class="dashboard-cost-summary">
@@ -345,7 +453,7 @@
             </div>
         {% else %}
             <div class="mt-4 rounded border border-dashed border-black/10 p-6 text-center text-sm text-muted dark:border-darkborder">
-                Još nema evidentiranih troškova goriva ili servisa za ovu godinu.
+                Nema evidentiranih troškova za odabrani period.
             </div>
         {% endif %}
     </section>

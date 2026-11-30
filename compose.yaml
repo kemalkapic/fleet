@@ -12,7 +12,7 @@ services:
       DATABASE_URL: mysql://fleet:fleet@mysql:3306/fleet?serverVersion=8.4.0&charset=utf8mb4
       COMPOSER_CACHE_DIR: /tmp/composer-cache
     ports:
-      - "8000:8000"
+      - "${APP_HTTP_PORT:-8200}:8000"
     depends_on:
       mysql:
         condition: service_healthy

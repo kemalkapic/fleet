@@ -16,7 +16,9 @@
         .vehicle-fuel-modal-backdrop { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(15, 23, 42, 0.55); }
         .vehicle-fuel-modal-backdrop.is-open { display: flex; }
         .vehicle-fuel-modal { width: min(100%, 520px); border-radius: 8px; background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); padding: 1rem; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22); }
-        .vehicle-expense-row { display: grid; gap: 0.75rem; grid-template-columns: 110px minmax(150px, 1fr) 130px minmax(180px, 1.5fr) auto; align-items: center; }
+        .vehicle-expense-row { position: relative; display: grid; gap: 0.75rem; grid-template-columns: 110px minmax(150px, 1fr) 130px minmax(180px, 1.5fr); align-items: center; }
+        .vehicle-expense-row > div:nth-child(4) { padding-right: 5.5rem; }
+        .vehicle-expense-actions { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10; display: flex; align-items: center; gap: 0.25rem; }
         .vehicle-expense-modal-backdrop { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(15, 23, 42, 0.55); }
         .vehicle-expense-modal-backdrop.is-open { display: flex; }
         .vehicle-expense-modal { width: min(100%, 560px); border-radius: 8px; background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); padding: 1rem; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22); }
@@ -56,7 +58,7 @@
         @media (min-width: 768px) { .vehicle-edit-tabs { display: flex; overflow-x: auto; padding-bottom: 0.25rem; } .vehicle-edit-tab { justify-content: flex-start; white-space: nowrap; padding: 0.55rem 0.8rem; font-size: 0.875rem; } .vehicle-edit-tab svg { width: 1.25rem; height: 1.25rem; } }
         @media (min-width: 640px) { .vehicle-service-actions { top: 1rem; right: 1rem; } }
         @media (min-width: 768px) { .vehicle-tire-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.55fr) minmax(0, 0.8fr) minmax(0, 0.85fr) minmax(0, 0.6fr) auto; align-items: end; } }
-        @media (max-width: 900px) { .vehicle-fuel-row, .vehicle-expense-row { grid-template-columns: 1fr; align-items: start; } }
+        @media (max-width: 900px) { .vehicle-fuel-row, .vehicle-expense-row { grid-template-columns: 1fr; align-items: start; } .vehicle-expense-row > div:nth-child(4) { padding-right: 0; } }
     </style>
 
     <div class="w-full">
@@ -407,6 +409,14 @@
 
                 <div class="space-y-3">
                     {% for expense in expenses %}
+                        {% set expense_edit_data = {
+                            action: path('vehicle_expense_update', {vehicleId: vehicle.id, expenseId: expense.id}),
+                            token: csrf_token('update_vehicle_expense_' ~ expense.id),
+                            expenseDate: expense.expenseDate|date('Y-m-d'),
+                            type: expense.type,
+                            amountBam: expense.amountBam,
+                            notes: expense.notes
+                        } %}
                         <article class="vehicle-expense-row rounded border border-black/10 p-3 dark:border-darkborder">
                             <div>
                                 <p class="text-[11px] font-semibold uppercase text-muted">Datum</p>
@@ -424,12 +434,17 @@
                                 <p class="text-[11px] font-semibold uppercase text-muted">Napomena</p>
                                 <p class="mt-1 text-sm text-black dark:text-white">{{ expense.notes ?: '-' }}</p>
                             </div>
-                            <form method="post" action="{{ path('vehicle_expense_delete', {vehicleId: vehicle.id, expenseId: expense.id}) }}" onsubmit="return confirm('Jeste li sigurni da želite obrisati ovaj trošak?');">
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete_vehicle_expense_' ~ expense.id) }}">
-                                <button type="submit" class="inline-flex h-10 items-center justify-center rounded bg-danger/10 px-3 text-danger" aria-label="Obriši trošak">
-                                    <i class="ri-delete-bin-line text-lg" aria-hidden="true"></i>
+                            <div class="vehicle-expense-actions">
+                                <button type="button" class="inline-flex h-10 items-center justify-center rounded bg-purple/10 px-3 text-purple" data-expense-edit-record="{{ expense_edit_data|json_encode|e('html_attr') }}" aria-label="Uredi trošak" title="Uredi trošak">
+                                    <i class="ri-edit-line text-lg" aria-hidden="true"></i>
                                 </button>
-                            </form>
+                                <form method="post" action="{{ path('vehicle_expense_delete', {vehicleId: vehicle.id, expenseId: expense.id}) }}" onsubmit="return confirm('Jeste li sigurni da želite obrisati ovaj trošak?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_vehicle_expense_' ~ expense.id) }}">
+                                    <button type="submit" class="inline-flex h-10 items-center justify-center rounded bg-danger/10 px-3 text-danger" aria-label="Obriši trošak" title="Obriši trošak">
+                                        <i class="ri-delete-bin-line text-lg" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </article>
                     {% else %}
                         <div class="rounded border border-dashed border-black/10 p-6 text-center text-sm text-muted dark:border-darkborder">
@@ -442,14 +457,19 @@
                     <div class="vehicle-expense-modal">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <h3 class="text-base font-semibold text-black">Dodaj trošak</h3>
-                                <p class="mt-1 text-sm text-muted">Unesite vrstu, datum i iznos troška vozila.</p>
+                                <h3 class="text-base font-semibold text-black" data-expense-modal-title>Dodaj trošak</h3>
+                                <p class="mt-1 text-sm text-muted" data-expense-modal-description>Unesite vrstu, datum i iznos troška vozila.</p>
                             </div>
                             <button type="button" class="rounded px-2 py-1 text-xl leading-none text-muted" data-expense-close>&times;</button>
                         </div>
 
-                        <form method="post" action="{{ path('vehicle_expense_add', {id: vehicle.id}) }}" class="mt-4 space-y-4" data-expense-form>
-                            <input type="hidden" name="_token" value="{{ csrf_token('add_vehicle_expense_' ~ vehicle.id) }}">
+                        <form method="post"
+                              action="{{ path('vehicle_expense_add', {id: vehicle.id}) }}"
+                              class="mt-4 space-y-4"
+                              data-expense-form
+                              data-add-action="{{ path('vehicle_expense_add', {id: vehicle.id}) }}"
+                              data-add-token="{{ csrf_token('add_vehicle_expense_' ~ vehicle.id) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('add_vehicle_expense_' ~ vehicle.id) }}" data-expense-token>
 
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
@@ -870,16 +890,42 @@
             const modal = document.querySelector('[data-expense-modal]');
             const openButton = document.querySelector('[data-expense-open]');
             const form = document.querySelector('[data-expense-form]');
+            const tokenInput = document.querySelector('[data-expense-token]');
+            const modalTitle = document.querySelector('[data-expense-modal-title]');
+            const modalDescription = document.querySelector('[data-expense-modal-description]');
 
-            if (!modal || !openButton || !form) return;
+            if (!modal || !openButton || !form || !tokenInput || !modalTitle || !modalDescription) return;
 
             const close = () => modal.classList.remove('is-open');
-            const open = () => {
+            const show = () => {
                 modal.classList.add('is-open');
                 form.querySelector('[name="amountBam"]')?.focus();
             };
+            const openCreate = () => {
+                form.reset();
+                form.action = form.dataset.addAction || '';
+                tokenInput.value = form.dataset.addToken || '';
+                form.elements.namedItem('expenseDate').value = '{{ 'now'|date('Y-m-d') }}';
+                modalTitle.textContent = 'Dodaj trošak';
+                modalDescription.textContent = 'Unesite vrstu, datum i iznos troška vozila.';
+                show();
+            };
+            const openEdit = (record) => {
+                form.action = record.action || '';
+                tokenInput.value = record.token || '';
+                form.elements.namedItem('expenseDate').value = record.expenseDate || '';
+                form.elements.namedItem('type').value = record.type || 'other';
+                form.elements.namedItem('amountBam').value = record.amountBam || '';
+                form.elements.namedItem('notes').value = record.notes || '';
+                modalTitle.textContent = 'Uredi trošak';
+                modalDescription.textContent = 'Ažurirajte podatke evidentiranog troška.';
+                show();
+            };
 
-            openButton.addEventListener('click', open);
+            openButton.addEventListener('click', openCreate);
+            document.querySelectorAll('[data-expense-edit-record]').forEach((button) => {
+                button.addEventListener('click', () => openEdit(JSON.parse(button.dataset.expenseEditRecord || '{}')));
+            });
             document.querySelectorAll('[data-expense-close]').forEach((button) => button.addEventListener('click', close));
             modal.addEventListener('click', (event) => {
                 if (event.target === modal) close();

@@ -42,22 +42,24 @@ class VehicleExpenseRepository extends ServiceEntityRepository
     /** @return list<array{vehicleId: int, total: string}> */
     public function findCostTotalsByVehicle(
         Company $company,
-        \DateTimeImmutable $from,
-        \DateTimeImmutable $until,
+        ?\DateTimeImmutable $from = null,
+        ?\DateTimeImmutable $until = null,
     ): array {
-        return $this->createQueryBuilder('expense')
+        $queryBuilder = $this->createQueryBuilder('expense')
             ->select('vehicle.id AS vehicleId')
             ->addSelect('SUM(expense.amountBam) AS total')
             ->innerJoin('expense.vehicle', 'vehicle')
             ->andWhere('expense.company = :company')
-            ->andWhere('expense.expenseDate >= :from')
-            ->andWhere('expense.expenseDate < :until')
             ->andWhere('vehicle.deletedAt IS NULL')
-            ->setParameter('company', $company)
-            ->setParameter('from', $from)
-            ->setParameter('until', $until)
-            ->groupBy('vehicle.id')
-            ->getQuery()
-            ->getArrayResult();
+            ->setParameter('company', $company);
+
+        if ($from !== null) {
+            $queryBuilder->andWhere('expense.expenseDate >= :from')->setParameter('from', $from);
+        }
+        if ($until !== null) {
+            $queryBuilder->andWhere('expense.expenseDate < :until')->setParameter('until', $until);
+        }
+
+        return $queryBuilder->groupBy('vehicle.id')->getQuery()->getArrayResult();
     }
 }

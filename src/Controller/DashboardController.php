@@ -15,6 +15,7 @@ use App\Repository\VehicleRepository;
 use App\Repository\VehicleServiceRecordRepository;
 use App\Service\Tenant\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -22,6 +23,7 @@ class DashboardController extends AbstractController
 {
     #[Route('/', name: 'app_dashboard')]
     public function index(
+        Request $request,
         TenantContext $tenantContext,
         CompanyRepository $companies,
         VehicleRepository $vehicles,
@@ -183,7 +185,18 @@ class DashboardController extends AbstractController
         $upcomingDocuments = [];
         $expiredDocuments = [];
         $latestNotifications = [];
-        $costYear = (int) $today->format('Y');
+        $currentYear = (int) $today->format('Y');
+        $costPeriod = $request->query->getString('cost_period', 'current');
+        if (!in_array($costPeriod, ['current', 'previous', 'all'], true)) {
+            $costPeriod = 'current';
+        }
+
+        $costYear = $costPeriod === 'previous' ? $currentYear - 1 : $currentYear;
+        $costPeriodLabel = match ($costPeriod) {
+            'previous' => sprintf('%d. godini', $costYear),
+            'all' => 'svim godinama',
+            default => sprintf('%d. godini', $costYear),
+        };
         $costSummary = ['total' => 0.0, 'fuel' => 0.0, 'services' => 0.0, 'expenses' => 0.0];
         $vehicleCosts = [];
 
@@ -192,8 +205,8 @@ class DashboardController extends AbstractController
             $expiredDocuments = $documents->findExpiredForCompany($company, $today, 10);
             $latestNotifications = $notifications->findLatestForCompanyLimited($company, 3);
 
-            $costFrom = $today->setDate($costYear, 1, 1);
-            $costUntil = $costFrom->modify('+1 year');
+            $costFrom = $costPeriod === 'all' ? null : $today->setDate($costYear, 1, 1);
+            $costUntil = $costFrom?->modify('+1 year');
             $costsByVehicle = [];
 
             foreach ($vehicles->findForCompany($company) as $vehicle) {
@@ -272,6 +285,8 @@ class DashboardController extends AbstractController
             'expiry_chart_values' => $expiryChartValues,
             'expiry_chart_details' => $expiryChartDetails,
             'cost_year' => $costYear,
+            'cost_period' => $costPeriod,
+            'cost_period_label' => $costPeriodLabel,
             'cost_summary' => $costSummary,
             'vehicle_costs' => $vehicleCosts,
         ]);

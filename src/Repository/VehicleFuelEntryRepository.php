@@ -46,22 +46,24 @@ class VehicleFuelEntryRepository extends ServiceEntityRepository
     /** @return list<array{vehicleId: int, total: string}> */
     public function findCostTotalsByVehicle(
         Company $company,
-        \DateTimeImmutable $from,
-        \DateTimeImmutable $until,
+        ?\DateTimeImmutable $from = null,
+        ?\DateTimeImmutable $until = null,
     ): array {
-        return $this->createQueryBuilder('fuel')
+        $queryBuilder = $this->createQueryBuilder('fuel')
             ->select('vehicle.id AS vehicleId')
             ->addSelect('SUM(fuel.amountBam) AS total')
             ->innerJoin('fuel.vehicle', 'vehicle')
             ->andWhere('fuel.company = :company')
-            ->andWhere('fuel.entryDate >= :from')
-            ->andWhere('fuel.entryDate < :until')
             ->andWhere('vehicle.deletedAt IS NULL')
-            ->setParameter('company', $company)
-            ->setParameter('from', $from)
-            ->setParameter('until', $until)
-            ->groupBy('vehicle.id')
-            ->getQuery()
-            ->getArrayResult();
+            ->setParameter('company', $company);
+
+        if ($from !== null) {
+            $queryBuilder->andWhere('fuel.entryDate >= :from')->setParameter('from', $from);
+        }
+        if ($until !== null) {
+            $queryBuilder->andWhere('fuel.entryDate < :until')->setParameter('until', $until);
+        }
+
+        return $queryBuilder->groupBy('vehicle.id')->getQuery()->getArrayResult();
     }
 }
