@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servisna knjiga - {{ vehicle.registrationNumber }}</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #eef2f7; color: #172033; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.45; }
+        .toolbar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: flex-end; gap: 8px; border-bottom: 1px solid #dbe2ea; background: rgba(255, 255, 255, 0.96); padding: 10px max(16px, calc((100% - 850px) / 2)); }
+        .toolbar button, .toolbar a { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; border: 0; border-radius: 6px; padding: 0 16px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .toolbar a { background: #edf0f4; color: #273248; }
+        .toolbar button { background: #6d5bff; color: #fff; }
+        .page { width: min(100% - 24px, 850px); min-height: 1120px; margin: 20px auto; background: #fff; padding: 42px; box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12); }
+        .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; border-bottom: 2px solid #172033; padding-bottom: 20px; }
+        .eyebrow { margin: 0 0 5px; color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+        h1 { margin: 0; font-size: 25px; line-height: 1.15; }
+        .company { margin-top: 7px; color: #475569; font-size: 13px; }
+        .document-meta { min-width: 175px; text-align: right; }
+        .document-meta strong { display: block; font-size: 15px; }
+        .vehicle-grid, .summary-grid { display: grid; gap: 10px; }
+        .vehicle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 20px; }
+        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+        .info { border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc; padding: 10px 12px; }
+        .info span { display: block; margin-bottom: 2px; color: #64748b; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+        .info strong { font-size: 13px; }
+        .section-title { margin: 28px 0 12px; font-size: 16px; }
+        .service { position: relative; margin-bottom: 12px; border: 1px solid #dfe5ec; border-left: 4px solid #6d5bff; border-radius: 6px; padding: 14px 16px; break-inside: avoid; page-break-inside: avoid; }
+        .service-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+        .service h3 { margin: 0; font-size: 15px; }
+        .service-date { margin-top: 3px; color: #64748b; font-size: 11px; }
+        .service-cost { white-space: nowrap; font-size: 14px; font-weight: 700; }
+        .service-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: #475569; font-size: 11px; }
+        .work-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
+        .work-item { border-radius: 4px; background: #eef2ff; padding: 4px 7px; color: #4338ca; font-size: 10px; font-weight: 700; }
+        .service-text { margin: 10px 0 0; color: #334155; font-size: 11px; white-space: pre-line; }
+        .attachments { margin-top: 9px; color: #64748b; font-size: 10px; }
+        .empty { border: 1px dashed #cbd5e1; border-radius: 6px; padding: 36px; color: #64748b; text-align: center; }
+        .footer { margin-top: 28px; border-top: 1px solid #e2e8f0; padding-top: 12px; color: #94a3b8; font-size: 9px; text-align: center; }
+        @media (max-width: 680px) {
+            .page { width: 100%; min-height: 0; margin: 0; padding: 24px 18px; box-shadow: none; }
+            .header { display: block; }
+            .document-meta { margin-top: 16px; text-align: left; }
+            .vehicle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media print {
+            @page { size: A4; margin: 0; }
+            body { background: #fff; font-size: 11px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .toolbar { display: none !important; }
+            .page { width: 100%; min-height: 0; margin: 0; padding: 12mm; box-shadow: none; }
+            .header { padding-bottom: 14px; }
+            .vehicle-grid { margin-top: 14px; }
+            .section-title { margin-top: 20px; }
+            .service { margin-bottom: 9px; padding: 11px 13px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="{{ path('vehicle_edit', {id: vehicle.id}) }}#vehicle-services">Nazad</a>
+        <button type="button" onclick="window.print()">Spremi kao PDF</button>
+    </div>
+
+    {% set total_cost = 0 %}
+    {% for record in service_records %}
+        {% set total_cost = total_cost + (record.costBam ?? 0) %}
+    {% endfor %}
+
+    <main class="page">
+        <header class="header">
+            <div>
+                <p class="eyebrow">Evidencija održavanja vozila</p>
+                <h1>Servisna knjiga</h1>
+                <div class="company">{{ company.name }}</div>
+            </div>
+            <div class="document-meta">
+                <p class="eyebrow">Vozilo</p>
+                <strong>{{ vehicle.registrationNumber }}</strong>
+                <span>{{ vehicle.manufacturer }} {{ vehicle.model }}</span>
+            </div>
+        </header>
+
+        <section class="vehicle-grid">
+            <div class="info"><span>Registracija</span><strong>{{ vehicle.registrationNumber }}</strong></div>
+            <div class="info"><span>Proizvođač i model</span><strong>{{ vehicle.manufacturer|default('-') }} {{ vehicle.model|default('') }}</strong></div>
+            <div class="info"><span>VIN</span><strong>{{ vehicle.vin|default('-') }}</strong></div>
+            <div class="info"><span>Trenutna kilometraža</span><strong>{{ vehicle.currentMileage ? vehicle.currentMileage|number_format(0, ',', '.') ~ ' km' : '-' }}</strong></div>
+        </section>
+
+        <section class="summary-grid">
+            <div class="info"><span>Broj evidentiranih servisa</span><strong>{{ service_records|length }}</strong></div>
+            <div class="info"><span>Ukupno evidentirani trošak</span><strong>{{ total_cost|number_format(2, ',', '.') }} KM</strong></div>
+        </section>
+
+        <h2 class="section-title">Historija servisa</h2>
+
+        {% for record in service_records %}
+            <article class="service">
+                <div class="service-head">
+                    <div>
+                        <h3>{{ service_types[record.type]|default('Ostali servis') }}</h3>
+                        <div class="service-date">{{ record.serviceDate|date('d.m.Y') }}</div>
+                    </div>
+                    <div class="service-cost">{{ record.costBam ? record.costBam|number_format(2, ',', '.') ~ ' KM' : '-' }}</div>
+                </div>
+
+                <div class="service-meta">
+                    <span><strong>Kilometraža:</strong> {{ record.odometerKm|number_format(0, ',', '.') }} km</span>
+                    {% if record.serviceProvider %}<span><strong>Servis:</strong> {{ record.serviceProvider }}</span>{% endif %}
+                </div>
+
+                {% if service_item_labels[record.id]|default([]) is not empty %}
+                    <div class="work-list">
+                        {% for item in service_item_labels[record.id] %}<span class="work-item">{{ item }}</span>{% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if record.additionalWork %}<p class="service-text"><strong>Dodatni radovi:</strong> {{ record.additionalWork }}</p>{% endif %}
+                {% if record.notes %}<p class="service-text"><strong>Napomena:</strong> {{ record.notes }}</p>{% endif %}
+                {% if record.attachments is not empty %}
+                    <div class="attachments">
+                        <strong>Priloženi računi:</strong>
+                        {% for attachment in record.attachments %}{{ attachment.originalFilename }}{{ not loop.last ? ', ' : '' }}{% endfor %}
+                    </div>
+                {% endif %}
+            </article>
+        {% else %}
+            <div class="empty">Za ovo vozilo još nema evidentiranih servisa.</div>
+        {% endfor %}
+
+        <footer class="footer">Izvezeno iz aplikacije {{ app_name }} · {{ 'now'|date('d.m.Y H:i') }}</footer>
+    </main>
+
+    {% if auto_print %}
+        <script>window.addEventListener('load', () => window.setTimeout(() => window.print(), 250));</script>
+    {% endif %}
+</body>
+</html>

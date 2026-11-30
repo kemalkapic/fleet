@@ -35,6 +35,44 @@ class VehicleServiceController extends AbstractController
     private const MAX_RECEIPT_SIZE = 5_242_880;
     private const ALLOWED_RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
+    #[Route('/{vehicleId}/services/export', name: 'export', methods: ['GET'])]
+    public function export(
+        int $vehicleId,
+        Request $request,
+        TenantContext $tenantContext,
+        ModuleChecker $moduleChecker,
+        VehicleRepository $vehicles,
+        VehicleServiceRecordRepository $serviceRecords,
+        VehicleServiceCatalog $catalog,
+    ): Response {
+        $company = $tenantContext->requireCompany();
+        $this->denyAccessUnlessGrantedForModule($moduleChecker, $company);
+        $vehicle = $this->requireVehicle($vehicleId, $company, $vehicles);
+        $records = $serviceRecords->findForVehicle($vehicle, $company);
+        $itemLabels = [];
+
+        foreach ($records as $record) {
+            $recordId = $record->getId();
+            if ($recordId === null) {
+                continue;
+            }
+
+            $itemLabels[$recordId] = array_map(
+                static fn (string $item): string => $catalog->itemLabel($record->getType(), $item),
+                $record->getItems(),
+            );
+        }
+
+        return $this->render('vehicle/service_export.html.twig', [
+            'company' => $company,
+            'vehicle' => $vehicle,
+            'service_records' => $records,
+            'service_types' => $catalog->types(),
+            'service_item_labels' => $itemLabels,
+            'auto_print' => $request->query->getBoolean('print'),
+        ]);
+    }
+
     #[Route('/{vehicleId}/services', name: 'add', methods: ['POST'])]
     public function add(
         int $vehicleId,

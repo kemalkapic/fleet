@@ -509,11 +509,18 @@
             {% endif %}
 
             <div id="vehicle-services" class="vehicle-edit-panel">
-                <div class="mb-4">
-                    <button type="button" class="inline-flex w-full items-center justify-center gap-2 rounded bg-purple px-4 py-2 text-sm font-semibold text-white" data-service-open>
+                <div class="mb-4 flex flex-col gap-2 sm:flex-row">
+                    <button type="button" class="inline-flex flex-1 items-center justify-center gap-2 rounded bg-purple px-4 py-2 text-sm font-semibold text-white" data-service-open>
                         <i class="ri-add-line text-xl" aria-hidden="true"></i>
                         Dodaj servis
                     </button>
+                    <a href="{{ path('vehicle_service_export', {vehicleId: vehicle.id, print: 1}) }}"
+                       target="_blank"
+                       rel="noopener"
+                       class="inline-flex items-center justify-center gap-2 rounded border border-purple/20 bg-purple/10 px-4 py-2 text-sm font-semibold text-purple hover:bg-purple/15">
+                        <i class="ri-file-pdf-2-line text-lg" aria-hidden="true"></i>
+                        Izvezi PDF
+                    </a>
                 </div>
 
                 <div class="vehicle-service-timeline space-y-4">
